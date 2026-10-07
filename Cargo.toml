@@ -1,0 +1,39 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/ag-protocol",
+]
+
+[workspace.package]
+version = "2.0.0-alpha.1"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/devfrp/audiogridder"
+
+[workspace.dependencies]
+ag-protocol = { path = "crates/ag-protocol" }
+ag-common = { path = "crates/ag-common" }
+ag-client = { path = "crates/ag-client" }
+ag-server = { path = "crates/ag-server" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rmp-serde = "1.3"
+thiserror = "2"
+anyhow = "1"
+log = "0.4"
+parking_lot = "0.12"
+crossbeam-channel = "0.5"
+rtrb = "0.4"
+uuid = { version = "1", features = ["v4", "serde"] }
+base64 = "0.22"
+dirs = "6"
+mdns-sd = "0.13"
+clap = { version = "4", features = ["derive"] }
+clap-sys = "0.5"
+libloading = "0.8"
+tempfile = "3"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
