@@ -15,9 +15,13 @@
 //! raw structs over the wire).
 
 pub mod error;
+pub mod handshake;
+pub mod stream;
 pub mod wire;
 
 pub use error::{Error, ErrorKind, Result};
+pub use handshake::{HandshakeRequest, HandshakeResponse};
+pub use stream::Stream;
 
 /// Version of the protocol. Clients and servers with different versions refuse
 /// to talk to each other.
