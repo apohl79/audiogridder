@@ -14,6 +14,7 @@
 //! not depend on the memory layout of the host they run on (the C++ version sent
 //! raw structs over the wire).
 
+pub mod audio;
 pub mod error;
 pub mod handshake;
 pub mod message;
