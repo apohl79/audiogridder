@@ -1,0 +1,19 @@
+[package]
+name = "ag-common"
+description = "Shared building blocks of AudioGridder: channel mapping, config, logging, metrics, discovery"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+ag-protocol.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+log.workspace = true
+parking_lot.workspace = true
+dirs.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
