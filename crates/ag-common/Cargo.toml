@@ -14,6 +14,7 @@ log.workspace = true
 parking_lot.workspace = true
 dirs.workspace = true
 thiserror.workspace = true
+mdns-sd.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
