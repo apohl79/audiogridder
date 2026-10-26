@@ -32,13 +32,21 @@ impl ChannelMapper {
         self.rev.clear();
         let mut dst = 0;
         if active.num_channels(true) > 0 {
-            // effect: map from the large buffer to the reduced one and back
-            let (fwd, rev) = if plugin_mode { (&mut self.fwd, &mut self.rev) } else { (&mut self.rev, &mut self.fwd) };
+            // effect: the plugin maps from the large buffer to the reduced one
+            // and back, the server does the inverse (reduced -> full for all
+            // active inputs, full -> reduced for active outputs)
             for src in 0..active.num_channels_combined() {
                 if active.is_input_active(src) {
-                    fwd.insert(src, dst);
-                    if active.is_output_active(src) {
-                        rev.insert(dst, src);
+                    if plugin_mode {
+                        self.fwd.insert(src, dst);
+                        if active.is_output_active(src) {
+                            self.rev.insert(dst, src);
+                        }
+                    } else {
+                        self.fwd.insert(dst, src);
+                        if active.is_output_active(src) {
+                            self.rev.insert(src, dst);
+                        }
                     }
                     dst += 1;
                 }
@@ -158,6 +166,21 @@ mod tests {
         assert_eq!(out.channel(1)[0], 2.0);
         assert_eq!(out.channel(3)[0], 4.0);
         assert_eq!(out.channel(0)[0], 0.0);
+    }
+
+    #[test]
+    fn server_keeps_input_only_channels() {
+        let mut cs = ChannelSet::new(0, true);
+        cs.set_num_channels(4, 2);
+        cs.set_input_active(0, true);
+        cs.set_input_active(1, true);
+        cs.set_input_active(2, true); // sidechain, no output
+        cs.set_output_active(0, true);
+        cs.set_output_active(1, true);
+        let srv = ChannelMapper::server(&cs);
+        assert_eq!(srv.mapped(2), Some(2));
+        assert_eq!(srv.mapped_reverse(2), None);
+        assert_eq!(srv.mapped_reverse(1), Some(1));
     }
 
     #[test]
