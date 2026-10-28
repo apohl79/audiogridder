@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "crates/ag-protocol",
     "crates/ag-common",
+    "crates/ag-server",
 ]
 
 [workspace.package]
