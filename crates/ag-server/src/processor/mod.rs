@@ -78,7 +78,7 @@ pub trait PluginInstance: Send {
         ctx.buffer.convert_from(&tmp);
     }
 
-    fn parameters(&self) -> Vec<ParameterInfo>;
+    fn parameters(&mut self) -> Vec<ParameterInfo>;
     fn get_param(&self, idx: usize) -> f32;
     fn set_param(&mut self, idx: usize, value: f32);
 
@@ -260,8 +260,8 @@ impl Processor {
     }
 
     /// All parameters, per channel instance.
-    pub fn parameters(&self) -> Vec<Vec<ParameterInfo>> {
-        self.instances.iter().map(|i| i.parameters()).collect()
+    pub fn parameters(&mut self) -> Vec<Vec<ParameterInfo>> {
+        self.instances.iter_mut().map(|i| i.parameters()).collect()
     }
 
     pub fn programs(&self) -> Vec<String> {

@@ -128,7 +128,7 @@ impl PluginInstance for Gain {
     fn process_f64(&mut self, ctx: ProcessContext<f64>) {
         self.process(ctx)
     }
-    fn parameters(&self) -> Vec<ParameterInfo> {
+    fn parameters(&mut self) -> Vec<ParameterInfo> {
         vec![param(0, "Gain", "dB", Self::norm(0.0), Self::norm(self.gain))]
     }
     fn get_param(&self, idx: usize) -> f32 {
@@ -232,7 +232,7 @@ impl PluginInstance for Delay {
     fn process_f64(&mut self, ctx: ProcessContext<f64>) {
         self.process(ctx)
     }
-    fn parameters(&self) -> Vec<ParameterInfo> {
+    fn parameters(&mut self) -> Vec<ParameterInfo> {
         let mut p = param(0, "Delay", "samples", 512.0 / DELAY_MAX as f32, self.get_param(0));
         p.is_automatable = false;
         vec![p]
@@ -368,7 +368,7 @@ impl PluginInstance for Sine {
     fn process_f64(&mut self, ctx: ProcessContext<f64>) {
         self.process(ctx)
     }
-    fn parameters(&self) -> Vec<ParameterInfo> {
+    fn parameters(&mut self) -> Vec<ParameterInfo> {
         vec![param(0, "Level", "", 0.5, self.level)]
     }
     fn get_param(&self, idx: usize) -> f32 {
