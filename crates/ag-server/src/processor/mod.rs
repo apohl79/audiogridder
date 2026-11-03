@@ -1,6 +1,7 @@
 //! Plugin instances and the processor wrapper used by the chain.
 
 pub mod builtin;
+pub mod clap;
 
 use ag_protocol::audio::{AudioBuffer, MidiEvent, PositionInfo};
 use ag_protocol::types::{ParameterInfo, PluginDescription};
