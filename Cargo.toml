@@ -4,6 +4,7 @@ members = [
     "crates/ag-protocol",
     "crates/ag-common",
     "crates/ag-server",
+    "crates/ag-test-clap",
 ]
 
 [workspace.package]

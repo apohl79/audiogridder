@@ -1,0 +1,13 @@
+[package]
+name = "ag-test-clap"
+description = "Minimal CLAP plugin used by the AudioGridder test suite"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+clap-sys.workspace = true
