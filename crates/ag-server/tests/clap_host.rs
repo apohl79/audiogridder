@@ -94,3 +94,31 @@ fn scan_create_process_state() {
     assert!((p2.get_param(0) - 1.0).abs() < 1e-6);
     p.release();
 }
+
+#[test]
+fn folder_scan_cache_and_blocklist() {
+    use ag_server::config::ServerConfig;
+    use ag_server::scan::{Blocklist, PluginCache, Scanner, scan};
+
+    let bundle = common::test_clap_bundle();
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::copy(&bundle, dir.path().join("good.clap")).unwrap();
+    std::fs::write(dir.path().join("broken.clap"), b"not a shared object").unwrap();
+
+    let cfg = ServerConfig { clap_folders: vec![dir.path().into()], clap_no_standard_folders: true, ..Default::default() };
+    let (mut cache, mut block) = (PluginCache::default(), Blocklist::default());
+    let r = scan(&cfg, &mut cache, &mut block, &Scanner::InProcess, &|_| {});
+    assert_eq!(r.scanned, 1);
+    assert_eq!(r.failed.len(), 1);
+    assert!(block.bundles.keys().any(|p| p.ends_with("broken.clap")));
+    assert_eq!(cache.plugins().len(), 1);
+
+    // second run: everything comes from the cache or the blocklist
+    let r = scan(&cfg, &mut cache, &mut block, &Scanner::InProcess, &|_| {});
+    assert_eq!((r.scanned, r.cached, r.skipped_blocklisted), (0, 1, 1));
+
+    // removed bundles disappear from the cache
+    std::fs::remove_file(dir.path().join("good.clap")).unwrap();
+    scan(&cfg, &mut cache, &mut block, &Scanner::InProcess, &|_| {});
+    assert!(cache.plugins().is_empty());
+}
