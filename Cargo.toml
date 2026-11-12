@@ -35,6 +35,7 @@ clap = { version = "4", features = ["derive"] }
 clap-sys = "0.5"
 libloading = "0.8"
 tempfile = "3"
+ctrlc = "3"
 
 [profile.release]
 lto = "thin"

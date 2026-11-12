@@ -51,3 +51,17 @@ impl PluginRegistry {
         f.create(desc, channels)
     }
 }
+
+impl<T: PluginFactory> PluginFactory for Arc<T> {
+    fn format(&self) -> &'static str {
+        (**self).format()
+    }
+
+    fn handles(&self, id: &str) -> bool {
+        (**self).handles(id)
+    }
+
+    fn create(&self, desc: &PluginDescription, channels: usize) -> Result<Box<dyn PluginInstance>, String> {
+        (**self).create(desc, channels)
+    }
+}

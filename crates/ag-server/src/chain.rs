@@ -101,17 +101,17 @@ impl ProcessorChain {
         settings_b64: &str,
         layout: &str,
         mono_channels: u64,
-        callbacks: Option<Arc<dyn HostCallbacks>>,
+        callbacks: Option<&dyn Fn(usize) -> Arc<dyn HostCallbacks>>,
     ) -> Result<Added, String> {
         let desc = self.registry.find(id).ok_or_else(|| format!("plugin {id} not found"))?;
         let layout = Layout::parse(layout);
         let channels = self.channels_for(&desc, layout);
         let count = if layout == Layout::MultiMono { self.cfg.channels_out.max(1) as usize } else { 1 };
         let mut instances = Vec::with_capacity(count);
-        for _ in 0..count {
+        for ch in 0..count {
             let mut inst = self.registry.create(&desc, channels)?;
-            if let Some(cb) = &callbacks {
-                inst.set_callbacks(cb.clone());
+            if let Some(make) = callbacks {
+                inst.set_callbacks(make(ch));
             }
             instances.push(inst);
         }
