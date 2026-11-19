@@ -5,6 +5,18 @@ version = 4
 [[package]]
 name = "ag-client"
 version = "2.0.0-alpha.1"
+dependencies = [
+ "ag-common",
+ "ag-protocol",
+ "ag-server",
+ "crossbeam-channel",
+ "crossbeam-queue",
+ "log",
+ "parking_lot",
+ "serde",
+ "tempfile",
+ "thiserror",
+]
 
 [[package]]
 name = "ag-common"
@@ -225,6 +237,15 @@ name = "crossbeam-channel"
 version = "0.5.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "98b0cc327b5bc766e7fda9c9260cc0fa81b43a8e240440422dff70788e3f9ef1"
+dependencies = [
+ "crossbeam-utils",
+]
+
+[[package]]
+name = "crossbeam-queue"
+version = "0.3.14"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "03e8bd762f7479489c70ed6c768ddca99d7296857de437a68dcb2a94365b3fae"
 dependencies = [
  "crossbeam-utils",
 ]
