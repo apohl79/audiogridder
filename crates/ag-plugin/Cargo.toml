@@ -1,0 +1,20 @@
+[package]
+name = "ag-plugin"
+description = "AudioGridder DAW plugin (VST3/CLAP): offloads plugin chains to an AudioGridder server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+ag-protocol.workspace = true
+ag-common.workspace = true
+ag-client.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+log.workspace = true
+parking_lot.workspace = true
+crossbeam-channel.workspace = true
+
+[dev-dependencies]
+ag-server.workspace = true
