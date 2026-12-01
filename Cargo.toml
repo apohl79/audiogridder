@@ -6,6 +6,7 @@ members = [
     "crates/ag-server",
     "crates/ag-client",
     "crates/ag-plugin",
+    "crates/ag-monitor",
     "crates/ag-test-clap",
     "xtask",
 ]

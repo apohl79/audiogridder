@@ -1,0 +1,19 @@
+[package]
+name = "ag-monitor"
+description = "AudioGridder command line monitor: server discovery, plugin lists and network benchmarks"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "audiogridder-monitor"
+path = "src/main.rs"
+
+[dependencies]
+ag-protocol.workspace = true
+ag-common.workspace = true
+ag-client.workspace = true
+clap.workspace = true
+log.workspace = true
+ctrlc.workspace = true
