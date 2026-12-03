@@ -42,9 +42,7 @@ pub fn host_name() -> String {
             }
         }
     }
-    std::env::var("COMPUTERNAME")
-        .or_else(|_| std::env::var("HOSTNAME"))
-        .unwrap_or_else(|_| "audiogridder".into())
+    std::env::var("COMPUTERNAME").or_else(|_| std::env::var("HOSTNAME")).unwrap_or_else(|_| "audiogridder".into())
 }
 
 fn instance_name(info: &ServerInfo) -> String {
@@ -79,8 +77,7 @@ impl Announcer {
             ("VERSION", info.version.clone()),
         ];
         let host = format!("{}.local.", host_name().replace('.', "-"));
-        let svc = ServiceInfo::new(MDNS_SERVICE_TYPE, &instance_name(&info), &host, "", info.port(), &props[..])?
-            .enable_addr_auto();
+        let svc = ServiceInfo::new(MDNS_SERVICE_TYPE, &instance_name(&info), &host, "", info.port(), &props[..])?.enable_addr_auto();
         *self.fullname.lock() = svc.get_fullname().to_string();
         self.daemon.register(svc)?;
         Ok(())
@@ -96,10 +93,8 @@ impl Announcer {
             }
             changed
         };
-        if changed {
-            if let Err(e) = self.register() {
-                log::warn!("failed to update mdns record: {e}");
-            }
+        if changed && let Err(e) = self.register() {
+            log::warn!("failed to update mdns record: {e}");
         }
     }
 
@@ -124,16 +119,9 @@ impl Drop for Announcer {
 }
 
 fn to_server_info(svc: &ServiceInfo) -> Option<ServerInfo> {
-    let addr = svc
-        .get_addresses()
-        .iter()
-        .find(|a| a.is_ipv4())
-        .or_else(|| svc.get_addresses().iter().next())?
-        .to_string();
-    let id = svc
-        .get_property_val_str("ID")
-        .and_then(|s| s.parse().ok())
-        .unwrap_or_else(|| svc.get_port().saturating_sub(SERVER_PORT) as i32);
+    let addr = svc.get_addresses().iter().find(|a| a.is_ipv4()).or_else(|| svc.get_addresses().iter().next())?.to_string();
+    let id =
+        svc.get_property_val_str("ID").and_then(|s| s.parse().ok()).unwrap_or_else(|| svc.get_port().saturating_sub(SERVER_PORT) as i32);
     Some(ServerInfo {
         host: addr,
         id,
@@ -201,7 +189,7 @@ impl Browser {
 
     fn sorted(servers: &Mutex<HashMap<String, ServerInfo>>) -> Vec<ServerInfo> {
         let mut v: Vec<_> = servers.lock().values().cloned().collect();
-        v.sort_by(|a, b| a.display_name().cmp(&b.display_name()));
+        v.sort_by_key(|a| a.display_name());
         v.dedup_by(|a, b| a.host == b.host && a.id == b.id);
         v
     }

@@ -287,13 +287,7 @@ impl Sine {
                 let freq = 440.0 * 2f64.powf((note as f64 - 69.0) / 12.0);
                 self.voices.retain(|v| v.note != note);
                 if self.voices.len() < 32 {
-                    self.voices.push(Voice {
-                        note,
-                        phase: 0.0,
-                        inc: freq / self.sample_rate,
-                        amp: vel as f64 / 127.0,
-                        release: false,
-                    });
+                    self.voices.push(Voice { note, phase: 0.0, inc: freq / self.sample_rate, amp: vel as f64 / 127.0, release: false });
                 }
             }
             0x80 | 0x90 => {
@@ -393,7 +387,12 @@ mod tests {
     use super::*;
     use ag_protocol::audio::{AudioBuffer, PositionInfo};
 
-    fn run<T: Sample>(p: &mut dyn PluginInstance, buf: &mut AudioBuffer<T>, midi: &[MidiEvent], f: impl Fn(&mut dyn PluginInstance, ProcessContext<T>)) {
+    fn run<T: Sample>(
+        p: &mut dyn PluginInstance,
+        buf: &mut AudioBuffer<T>,
+        midi: &[MidiEvent],
+        f: impl Fn(&mut dyn PluginInstance, ProcessContext<T>),
+    ) {
         let mut out = Vec::new();
         let pos = PositionInfo::default();
         let (i, o) = (p.num_inputs(), p.num_outputs());

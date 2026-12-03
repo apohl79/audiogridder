@@ -15,13 +15,7 @@ pub union AnyEvent {
 }
 
 fn header<T>(ty: u16, time: u32) -> clap_event_header {
-    clap_event_header {
-        size: std::mem::size_of::<T>() as u32,
-        time,
-        space_id: CLAP_CORE_EVENT_SPACE_ID,
-        type_: ty,
-        flags: 0,
-    }
+    clap_event_header { size: std::mem::size_of::<T>() as u32, time, space_id: CLAP_CORE_EVENT_SPACE_ID, type_: ty, flags: 0 }
 }
 
 impl AnyEvent {
@@ -142,11 +136,7 @@ unsafe extern "C" fn out_push(list: *const clap_output_events, ev: *const clap_e
                 let n = &*(ev as *const clap_event_note);
                 let status = if h.type_ == CLAP_EVENT_NOTE_ON { 0x90 } else { 0x80 };
                 let vel = (n.velocity.clamp(0.0, 1.0) * 127.0).round() as u8;
-                OutEvent::Midi {
-                    time: h.time,
-                    data: [status | (n.channel.clamp(0, 15) as u8), n.key.clamp(0, 127) as u8, vel],
-                    len: 3,
-                }
+                OutEvent::Midi { time: h.time, data: [status | (n.channel.clamp(0, 15) as u8), n.key.clamp(0, 127) as u8, vel], len: 3 }
             }
             _ => return true,
         }

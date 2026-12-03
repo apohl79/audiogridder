@@ -126,10 +126,8 @@ impl Manager {
             running: AtomicBool::new(true),
         });
         let s = shared.clone();
-        let thread = std::thread::Builder::new()
-            .name("ag-plugin-manager".into())
-            .spawn(move || Worker::new(s, rx).run())
-            .expect("spawn manager");
+        let thread =
+            std::thread::Builder::new().name("ag-plugin-manager".into()).spawn(move || Worker::new(s, rx).run()).expect("spawn manager");
         Self { shared, thread: Some(thread) }
     }
 }
@@ -214,10 +212,10 @@ impl Worker {
             }
             Cmd::Add(id) => self.add(&id),
             Cmd::Remove(i) => {
-                if let Some(c) = &self.client {
-                    if let Err(e) = c.del_plugin(i) {
-                        log::warn!("remove failed: {e}");
-                    }
+                if let Some(c) = &self.client
+                    && let Err(e) = c.del_plugin(i)
+                {
+                    log::warn!("remove failed: {e}");
                 }
                 let mut p = self.shared.persist.write();
                 if i < p.chain.len() {
@@ -259,12 +257,11 @@ impl Worker {
                 }
             }
             Cmd::Edit(i, ch) => {
-                if let Some(c) = &self.client {
-                    if let Err(e) = c.edit_plugin(i, ch) {
-                        if let Some(v) = self.ui().chain.get_mut(i) {
-                            v.error = Some(e.to_string());
-                        }
-                    }
+                if let Some(c) = &self.client
+                    && let Err(e) = c.edit_plugin(i, ch)
+                    && let Some(v) = self.ui().chain.get_mut(i)
+                {
+                    v.error = Some(e.to_string());
                 }
             }
             Cmd::HideEditor => {
@@ -276,9 +273,7 @@ impl Worker {
                 if let Some(c) = &self.client {
                     let _ = c.set_parameter(plugin, channel, param, value);
                 }
-                if let Some(p) =
-                    self.ui().chain.get_mut(plugin).and_then(|v| v.params.get_mut(channel)).and_then(|v| v.get_mut(param))
-                {
+                if let Some(p) = self.ui().chain.get_mut(plugin).and_then(|v| v.params.get_mut(channel)).and_then(|v| v.get_mut(param)) {
                     p.current_value = value;
                 }
             }
@@ -364,10 +359,10 @@ impl Worker {
     fn sync_settings(&self, c: &Client) {
         let n = self.shared.persist.read().chain.len();
         for i in 0..n {
-            if let Ok(s) = c.get_plugin_settings(i) {
-                if let Some(e) = self.shared.persist.write().chain.get_mut(i) {
-                    e.settings = s;
-                }
+            if let Ok(s) = c.get_plugin_settings(i)
+                && let Some(e) = self.shared.persist.write().chain.get_mut(i)
+            {
+                e.settings = s;
             }
         }
     }
@@ -378,10 +373,10 @@ impl Worker {
             return None;
         }
         // a server found by uuid wins (its address may have changed)
-        if !p.server_uuid.is_empty() {
-            if let Some(s) = self.browser.as_ref().and_then(|b| b.find_by_uuid(&p.server_uuid)) {
-                return Some(s);
-            }
+        if !p.server_uuid.is_empty()
+            && let Some(s) = self.browser.as_ref().and_then(|b| b.find_by_uuid(&p.server_uuid))
+        {
+            return Some(s);
         }
         let mut s = ServerInfo::parse(&p.server)?;
         if let Some(found) = self.browser.as_ref().and_then(|b| b.servers().into_iter().find(|x| x.name == s.host)) {

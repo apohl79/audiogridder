@@ -68,9 +68,7 @@ impl ClapLibrary {
     fn load_on_main(path: &Path) -> Result<Self, String> {
         let lib = unsafe { libloading::Library::new(binary_path(path)) }.map_err(|e| format!("dlopen: {e}"))?;
         let entry: *const clap_plugin_entry = unsafe {
-            let sym = lib
-                .get::<*const clap_plugin_entry>(b"clap_entry\0")
-                .map_err(|e| format!("no clap_entry symbol: {e}"))?;
+            let sym = lib.get::<*const clap_plugin_entry>(b"clap_entry\0").map_err(|e| format!("no clap_entry symbol: {e}"))?;
             *sym
         };
         if entry.is_null() {
@@ -78,10 +76,7 @@ impl ClapLibrary {
         }
         let e = unsafe { &*entry };
         if !clap_version_is_compatible(e.clap_version) {
-            return Err(format!(
-                "incompatible CLAP version {}.{}.{}",
-                e.clap_version.major, e.clap_version.minor, e.clap_version.revision
-            ));
+            return Err(format!("incompatible CLAP version {}.{}.{}", e.clap_version.major, e.clap_version.minor, e.clap_version.revision));
         }
         let cpath = CString::new(path.to_string_lossy().as_bytes()).map_err(|e| e.to_string())?;
         let init = e.init.ok_or("entry has no init")?;
@@ -107,10 +102,7 @@ impl ClapLibrary {
         let Some(f) = self.factory() else { return Vec::new() };
         let (Some(count), Some(get)) = (f.get_plugin_count, f.get_plugin_descriptor) else { return Vec::new() };
         let n = unsafe { count(f) };
-        (0..n)
-            .filter_map(|i| unsafe { get(f, i).as_ref() })
-            .map(|d| unsafe { RawDescriptor::from_raw(d) })
-            .collect()
+        (0..n).filter_map(|i| unsafe { get(f, i).as_ref() }).map(|d| unsafe { RawDescriptor::from_raw(d) }).collect()
     }
 }
 

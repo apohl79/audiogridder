@@ -83,7 +83,7 @@ pub fn worker_socket(id: i32, n: u16) -> PathBuf {
 }
 
 pub fn presets_dir() -> PathBuf {
-    dirs::document_dir().unwrap_or_else(|| config_dir()).join("AudioGridder Presets")
+    dirs::document_dir().unwrap_or_else(config_dir).join("AudioGridder Presets")
 }
 
 /// Whether local (unix domain socket) connections are supported.

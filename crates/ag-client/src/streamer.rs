@@ -134,13 +134,7 @@ impl<T: Sample> AudioStreamer<T> {
             // pre-fill the output with silence: this is the added latency
             let mut audio = AudioBuffer::new(reduced_out, num_buffers * block_size);
             audio.clear();
-            Mode::Buffered {
-                write_q,
-                read_q,
-                free_q,
-                io: Some(io),
-                fifo: Fifo { audio, midi: Vec::new(), drop_samples: 0 },
-            }
+            Mode::Buffered { write_q, read_q, free_q, io: Some(io), fifo: Fifo { audio, midi: Vec::new(), drop_samples: 0 } }
         };
         Self {
             mode,

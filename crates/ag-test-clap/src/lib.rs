@@ -287,11 +287,7 @@ unsafe extern "C" fn factory_desc(_f: *const clap_plugin_factory, idx: u32) -> *
     if idx == 0 { &DESCRIPTOR.0 } else { null() }
 }
 
-unsafe extern "C" fn factory_create(
-    _f: *const clap_plugin_factory,
-    _host: *const clap_host,
-    id: *const c_char,
-) -> *const clap_plugin {
+unsafe extern "C" fn factory_create(_f: *const clap_plugin_factory, _host: *const clap_host, id: *const c_char) -> *const clap_plugin {
     if unsafe { CStr::from_ptr(id) } != PLUGIN_ID {
         return null();
     }

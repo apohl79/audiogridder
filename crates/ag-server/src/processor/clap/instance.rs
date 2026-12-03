@@ -149,12 +149,7 @@ fn platform_gui_api() -> &'static std::ffi::CStr {
 impl ClapInstance {
     /// Instantiates plugin `id` of `lib`. `channels` is the channel count the
     /// client asked for (CLAP ports are fixed, so it is informational).
-    pub fn create(
-        lib: Arc<ClapLibrary>,
-        id: &str,
-        _channels: usize,
-        callbacks: Option<Arc<dyn HostCallbacks>>,
-    ) -> Result<Self, String> {
+    pub fn create(lib: Arc<ClapLibrary>, id: &str, _channels: usize, callbacks: Option<Arc<dyn HostCallbacks>>) -> Result<Self, String> {
         let host = HostData::new();
         let cid = CString::new(id).map_err(|e| e.to_string())?;
         let lib2 = lib.clone();
@@ -269,8 +264,7 @@ impl ClapInstance {
             (0..n)
                 .filter_map(|i| {
                     let mut info: clap_audio_port_info = unsafe { std::mem::zeroed() };
-                    unsafe { get(self.plugin, i, is_input, &mut info) }
-                        .then_some(Port { channels: info.channel_count, flags: info.flags })
+                    unsafe { get(self.plugin, i, is_input, &mut info) }.then_some(Port { channels: info.channel_count, flags: info.flags })
                 })
                 .collect()
         };
@@ -631,9 +625,7 @@ impl PluginInstance for ClapInstance {
     }
 
     fn tail_seconds(&self) -> f64 {
-        let tail = self.on_main_ref(|me| {
-            unsafe { me.tail_ext.as_ref() }.and_then(|t| t.get).map(|g| unsafe { g(me.plugin) }).unwrap_or(0)
-        });
+        let tail = self.on_main_ref(|me| unsafe { me.tail_ext.as_ref() }.and_then(|t| t.get).map(|g| unsafe { g(me.plugin) }).unwrap_or(0));
         if tail == u32::MAX { f64::INFINITY } else { tail as f64 / self.sample_rate }
     }
 

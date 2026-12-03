@@ -81,7 +81,7 @@ fn print_servers(list: &[ServerInfo]) {
         println!("no server found");
         return;
     }
-    println!("{:<28} {:<22} {:>6} {:>7}  {}", "NAME", "ADDRESS", "LOAD", "LOCAL", "VERSION");
+    println!("{:<28} {:<22} {:>6} {:>7}  VERSION", "NAME", "ADDRESS", "LOAD", "LOCAL");
     for s in list {
         println!(
             "{:<28} {:<22} {:>5.0}% {:>7}  {}",
@@ -138,14 +138,10 @@ fn connect(server: &str, cfg: ClientConfig) -> Result<Client> {
 }
 
 fn plugins(server: &str, instruments: bool) -> Result<()> {
-    let cfg = if instruments {
-        ClientConfig { channels_in: 0, channels_out: 2, ..Default::default() }
-    } else {
-        ClientConfig::default()
-    };
+    let cfg = if instruments { ClientConfig { channels_in: 0, channels_out: 2, ..Default::default() } } else { ClientConfig::default() };
     let client = connect(server, cfg)?;
     let list = client.plugins();
-    println!("{:<40} {:<24} {:<6} {}", "NAME", "VENDOR", "FORMAT", "ID");
+    println!("{:<40} {:<24} {:<6} ID", "NAME", "VENDOR", "FORMAT");
     for p in &list {
         println!("{:<40} {:<24} {:<6} {}", p.name, p.vendor, p.format, p.id);
     }
@@ -200,7 +196,13 @@ fn bench(server: &str, sample_rate: f64, block: usize, channels: usize, buffers:
     println!("server         {}", resolve(server).map(|s| s.display_name()).unwrap_or_default());
     println!("blocks         {blocks} x {block} samples @ {sample_rate} Hz ({:.2} ms)", block_dur.as_secs_f64() * 1000.0);
     println!("mode           {}", if buffers == 0 { "synchronous".to_string() } else { format!("{buffers} buffers") });
-    println!("callback ms    p50 {:.3}  p95 {:.3}  p99 {:.3}  max {:.3}", percentile(&times, 0.5), percentile(&times, 0.95), percentile(&times, 0.99), percentile(&times, 1.0));
+    println!(
+        "callback ms    p50 {:.3}  p95 {:.3}  p99 {:.3}  max {:.3}",
+        percentile(&times, 0.5),
+        percentile(&times, 0.95),
+        percentile(&times, 0.99),
+        percentile(&times, 1.0)
+    );
     println!("late blocks    {late}");
     println!("underruns      {}", stats.underruns.load(Ordering::Relaxed));
     println!("latency        {} samples", st.latency_samples());

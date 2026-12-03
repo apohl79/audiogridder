@@ -90,9 +90,7 @@ impl HandshakeRequest {
         s.read_exact_timeout(&mut buf[..4], Some(timeout))?;
         let version = i32::from_le_bytes(buf[..4].try_into().unwrap());
         if version != PROTOCOL_VERSION {
-            return Err(Error::data(format!(
-                "protocol version mismatch: client {version}, server {PROTOCOL_VERSION}"
-            )));
+            return Err(Error::data(format!("protocol version mismatch: client {version}, server {PROTOCOL_VERSION}")));
         }
         s.read_exact_timeout(&mut buf[4..], Some(timeout))?;
         Self::decode(&buf)
@@ -146,10 +144,7 @@ impl HandshakeResponse {
         let mut r = Reader::new(&buf);
         let resp = Self { version: r.i32()?, flags: r.u32()?, port: r.i32()? };
         if resp.version != PROTOCOL_VERSION {
-            return Err(Error::data(format!(
-                "protocol version mismatch: server {}, client {PROTOCOL_VERSION}",
-                resp.version
-            )));
+            return Err(Error::data(format!("protocol version mismatch: server {}, client {PROTOCOL_VERSION}", resp.version)));
         }
         Ok(resp)
     }

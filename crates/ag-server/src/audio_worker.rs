@@ -66,10 +66,7 @@ fn run(stream: &mut Stream, chain: &ProcessorChain, stop: &AtomicBool, threshold
     let mapper = ChannelMapper::server(&active);
     let full_width = ((cfg.channels_in + cfg.channels_sc).max(cfg.channels_out)).max(1) as usize;
     let reduced_out = if cfg.is_fx() { active.num_active_channels(true) } else { active.num_active_channels(false) };
-    log::info!(
-        "audio worker: {} | full width {full_width}, reduced out {reduced_out}",
-        active.describe()
-    );
+    log::info!("audio worker: {} | full width {full_width}, reduced out {reduced_out}", active.describe());
 
     let block_ms = cfg.samples_per_block as f64 / cfg.sample_rate * 1000.0;
     let threshold = if threshold_ms > 0.0 { threshold_ms } else { (block_ms - 1.0).max(0.5) };

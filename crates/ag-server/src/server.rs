@@ -264,10 +264,7 @@ impl Server {
             }
             if let Some((stream, local)) = client {
                 let ctx = self.ctx.clone();
-                std::thread::Builder::new()
-                    .name("handshake".into())
-                    .spawn(move || handle_client(ctx, stream, local))
-                    .ok();
+                std::thread::Builder::new().name("handshake".into()).spawn(move || handle_client(ctx, stream, local)).ok();
             }
             ticks += 1;
             if ticks % 50 == 0 {
@@ -315,7 +312,8 @@ fn handle_client(ctx: Arc<ServerContext>, mut stream: Stream, local: bool) {
         match spawn_sandbox(&ctx, &req, local, &host) {
             Ok((child, port)) => {
                 ctx.sandboxes.lock().push(child);
-                let resp = HandshakeResponse { flags: resp_flags | HandshakeResponse::SANDBOX_ENABLED, ..HandshakeResponse::new(port as i32) };
+                let resp =
+                    HandshakeResponse { flags: resp_flags | HandshakeResponse::SANDBOX_ENABLED, ..HandshakeResponse::new(port as i32) };
                 if let Err(e) = resp.send(&mut stream) {
                     log::warn!("failed to send handshake response: {e}");
                 }

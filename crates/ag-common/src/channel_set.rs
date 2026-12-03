@@ -21,23 +21,13 @@ impl Default for ChannelSet {
 
 impl ChannelSet {
     pub fn new(bits: u64, with_input: bool) -> Self {
-        Self {
-            bits,
-            output_offset: if with_input { PLUGIN_CHANNELS_MAX / 2 } else { 0 },
-            num_inputs: None,
-            num_outputs: None,
-        }
+        Self { bits, output_offset: if with_input { PLUGIN_CHANNELS_MAX / 2 } else { 0 }, num_inputs: None, num_outputs: None }
     }
 
     /// A channel set where the outputs start right after `num_inputs`.
     pub fn with_counts(bits: u64, num_inputs: usize, num_outputs: usize) -> Self {
         let ni = num_inputs.min(PLUGIN_CHANNELS_MAX);
-        Self {
-            bits,
-            output_offset: ni,
-            num_inputs: Some(ni),
-            num_outputs: Some(num_outputs.min(PLUGIN_CHANNELS_MAX)),
-        }
+        Self { bits, output_offset: ni, num_inputs: Some(ni), num_outputs: Some(num_outputs.min(PLUGIN_CHANNELS_MAX)) }
     }
 
     pub fn to_bits(&self) -> u64 {
@@ -157,10 +147,7 @@ impl ChannelSet {
 
     /// Active channel numbers (relative to the input/output section).
     pub fn active_channels(&self, input: bool) -> Vec<usize> {
-        (self.start(input)..self.end(input))
-            .filter(|i| self.is_set(*i))
-            .map(|i| if input { i } else { i - self.output_offset })
-            .collect()
+        (self.start(input)..self.end(input)).filter(|i| self.is_set(*i)).map(|i| if input { i } else { i - self.output_offset }).collect()
     }
 
     pub fn describe(&self) -> String {

@@ -12,11 +12,7 @@ pub fn test_clap_bundle() -> PathBuf {
     P.get_or_init(|| {
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
         let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
-        let st = Command::new(cargo)
-            .args(["build", "-q", "-p", "ag-test-clap"])
-            .current_dir(&root)
-            .status()
-            .expect("run cargo");
+        let st = Command::new(cargo).args(["build", "-q", "-p", "ag-test-clap"]).current_dir(&root).status().expect("run cargo");
         assert!(st.success(), "building ag-test-clap failed");
         let target = std::env::var("CARGO_TARGET_DIR").map(PathBuf::from).unwrap_or_else(|_| root.join("target"));
         let lib = if cfg!(windows) {

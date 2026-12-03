@@ -97,7 +97,15 @@ fn main() -> anyhow::Result<()> {
                 eprintln!("failed: {} ({e})", p.display());
             }
             for p in ctx.registry.plugins() {
-                println!("{:<40} {:<8} {:<20} in={} out={}{}", p.name, p.format, p.id, p.num_inputs, p.num_outputs, if p.is_instrument { " [instrument]" } else { "" });
+                println!(
+                    "{:<40} {:<8} {:<20} in={} out={}{}",
+                    p.name,
+                    p.format,
+                    p.id,
+                    p.num_inputs,
+                    p.num_outputs,
+                    if p.is_instrument { " [instrument]" } else { "" }
+                );
             }
             Ok(())
         }

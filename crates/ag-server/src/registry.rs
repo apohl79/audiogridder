@@ -43,11 +43,7 @@ impl PluginRegistry {
     }
 
     pub fn create(&self, desc: &PluginDescription, channels: usize) -> Result<Box<dyn PluginInstance>, String> {
-        let f = self
-            .factories
-            .iter()
-            .find(|f| f.handles(&desc.id))
-            .ok_or_else(|| format!("no factory for plugin {}", desc.id))?;
+        let f = self.factories.iter().find(|f| f.handles(&desc.id)).ok_or_else(|| format!("no factory for plugin {}", desc.id))?;
         f.create(desc, channels)
     }
 }

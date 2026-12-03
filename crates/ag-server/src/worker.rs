@@ -111,8 +111,7 @@ impl Worker {
             self.cfg.double_precision
         );
         self.notifier = Some(Arc::new(Notifier { out: Arc::new(Mutex::new(cmd_out)) }));
-        let mut audio_worker =
-            AudioWorker::start(audio, self.chain.clone(), self.ctx.config().processing_trace_threshold_ms);
+        let mut audio_worker = AudioWorker::start(audio, self.chain.clone(), self.ctx.config().processing_trace_threshold_ms);
 
         // the plugin list is sent right away
         let list = self.plugin_list();
@@ -242,10 +241,7 @@ impl Worker {
             M::GetScreenBounds(_) => Some(vec![M::ScreenBounds(ScreenBounds::default())]),
             M::GetPluginSettings(i) => {
                 let state = self.idx(i).and_then(|i| self.chain.with(i, |p| p.get_state())).unwrap_or_default();
-                Some(vec![M::PluginSettings(PluginSettings {
-                    idx: i,
-                    settings: base64::engine::general_purpose::STANDARD.encode(state),
-                })])
+                Some(vec![M::PluginSettings(PluginSettings { idx: i, settings: base64::engine::general_purpose::STANDARD.encode(state) })])
             }
             M::SetPluginSettings(s) => {
                 let Some(i) = self.idx(s.idx) else { return Self::err("invalid index") };
@@ -291,7 +287,8 @@ impl Worker {
                 let value = self
                     .idx(g.idx)
                     .and_then(|i| {
-                        self.chain.with(i, |p| p.instance(g.channel.max(0) as usize).map(|inst| inst.get_param(g.param_idx.max(0) as usize)))
+                        self.chain
+                            .with(i, |p| p.instance(g.channel.max(0) as usize).map(|inst| inst.get_param(g.param_idx.max(0) as usize)))
                     })
                     .flatten()
                     .unwrap_or(0.0);
@@ -384,16 +381,9 @@ impl Worker {
                     tail_seconds: a.tail_seconds,
                     num_output_channels: a.num_outputs as i32,
                 };
-                let (presets, params) = self
-                    .chain
-                    .with(a.index, |p| (p.programs(), p.parameters()))
-                    .unwrap_or_default();
+                let (presets, params) = self.chain.with(a.index, |p| (p.programs(), p.parameters())).unwrap_or_default();
                 self.ctx.add_recent(&self.client_host, &req.id);
-                vec![
-                    Message::AddPluginResult(res),
-                    Message::Presets(presets),
-                    Message::Parameters(Parameters { channels: params }),
-                ]
+                vec![Message::AddPluginResult(res), Message::Presets(presets), Message::Parameters(Parameters { channels: params })]
             }
             Err(e) => {
                 log::warn!("failed to add {}: {e}", req.id);

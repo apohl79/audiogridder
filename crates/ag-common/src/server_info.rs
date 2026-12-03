@@ -58,11 +58,7 @@ impl ServerInfo {
     }
 
     pub fn display_name(&self) -> String {
-        if self.name.is_empty() {
-            self.to_short_string()
-        } else {
-            format!("{} ({})", self.name, self.to_short_string())
-        }
+        if self.name.is_empty() { self.to_short_string() } else { format!("{} ({})", self.name, self.to_short_string()) }
     }
 }
 

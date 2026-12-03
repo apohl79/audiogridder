@@ -127,13 +127,9 @@ impl Layout {
             "multi-mono" => Layout::MultiMono,
             "mono" => Layout::Channels(1),
             "stereo" => Layout::Channels(2),
-            other => other
-                .trim_end_matches(" channels")
-                .trim_end_matches("ch")
-                .trim()
-                .parse()
-                .map(Layout::Channels)
-                .unwrap_or(Layout::Default),
+            other => {
+                other.trim_end_matches(" channels").trim_end_matches("ch").trim().parse().map(Layout::Channels).unwrap_or(Layout::Default)
+            }
         }
     }
 
@@ -283,9 +279,7 @@ impl Processor {
 
     pub fn set_state(&mut self, data: &[u8]) -> Result<(), String> {
         let rd = |off: usize| -> Result<u32, String> {
-            data.get(off..off + 4)
-                .map(|b| u32::from_le_bytes(b.try_into().unwrap()))
-                .ok_or_else(|| "truncated state".to_string())
+            data.get(off..off + 4).map(|b| u32::from_le_bytes(b.try_into().unwrap())).ok_or_else(|| "truncated state".to_string())
         };
         let n = rd(0)? as usize;
         let mut off = 4;
@@ -301,13 +295,27 @@ impl Processor {
         Ok(())
     }
 
-    pub fn process_f32(&mut self, buffer: &mut AudioBuffer<f32>, midi: &mut Vec<MidiEvent>, pos: &PositionInfo, chain_in: usize, chain_sc: usize) {
+    pub fn process_f32(
+        &mut self,
+        buffer: &mut AudioBuffer<f32>,
+        midi: &mut Vec<MidiEvent>,
+        pos: &PositionInfo,
+        chain_in: usize,
+        chain_sc: usize,
+    ) {
         let mut scratch = std::mem::take(&mut self.scratch_f);
         self.process(buffer, midi, pos, chain_in, chain_sc, &mut scratch, |i, c| i.process_f32(c));
         self.scratch_f = scratch;
     }
 
-    pub fn process_f64(&mut self, buffer: &mut AudioBuffer<f64>, midi: &mut Vec<MidiEvent>, pos: &PositionInfo, chain_in: usize, chain_sc: usize) {
+    pub fn process_f64(
+        &mut self,
+        buffer: &mut AudioBuffer<f64>,
+        midi: &mut Vec<MidiEvent>,
+        pos: &PositionInfo,
+        chain_in: usize,
+        chain_sc: usize,
+    ) {
         let mut scratch = std::mem::take(&mut self.scratch_d);
         self.process(buffer, midi, pos, chain_in, chain_sc, &mut scratch, |i, c| i.process_f64(c));
         self.scratch_d = scratch;

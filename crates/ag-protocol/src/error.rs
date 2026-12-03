@@ -68,9 +68,7 @@ impl From<std::io::Error> for Error {
         use std::io::ErrorKind as K;
         let kind = match e.kind() {
             K::WouldBlock | K::TimedOut => ErrorKind::Timeout,
-            K::UnexpectedEof | K::ConnectionReset | K::ConnectionAborted | K::BrokenPipe | K::NotConnected => {
-                ErrorKind::State
-            }
+            K::UnexpectedEof | K::ConnectionReset | K::ConnectionAborted | K::BrokenPipe | K::NotConnected => ErrorKind::State,
             K::InvalidData | K::InvalidInput => ErrorKind::Data,
             _ => ErrorKind::Syscall,
         };

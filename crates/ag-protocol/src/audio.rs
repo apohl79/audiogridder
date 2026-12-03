@@ -139,10 +139,7 @@ impl<T: Sample> AudioBuffer<T> {
     }
 
     pub fn magnitude(&self) -> f64 {
-        self.channels
-            .iter()
-            .flat_map(|c| c.iter())
-            .fold(0.0f64, |m, v| m.max(v.to_f64().abs()))
+        self.channels.iter().flat_map(|c| c.iter()).fold(0.0f64, |m, v| m.max(v.to_f64().abs()))
     }
 }
 
@@ -423,11 +420,7 @@ impl AudioReader {
         if c <= buf.num_channels() && n == buf.num_samples() {
             read_audio(s, buf, c, n, Some(timeout), &mut self.scratch)?;
         } else {
-            log::debug!(
-                "response size {c}x{n} does not match target buffer {}x{}",
-                buf.num_channels(),
-                buf.num_samples()
-            );
+            log::debug!("response size {c}x{n} does not match target buffer {}x{}", buf.num_channels(), buf.num_samples());
             let mut tmp = AudioBuffer::<T>::new(c, n);
             read_audio(s, &mut tmp, c, n, Some(timeout), &mut self.scratch)?;
             let cc = c.min(buf.num_channels());

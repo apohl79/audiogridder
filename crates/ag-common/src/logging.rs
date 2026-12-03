@@ -34,14 +34,7 @@ impl Log for Logger {
             return;
         }
         let thread = std::thread::current();
-        let line = format!(
-            "{} {:<5} [{}] [{}] {}\n",
-            timestamp(),
-            r.level(),
-            self.tag,
-            thread.name().unwrap_or("-"),
-            r.args()
-        );
+        let line = format!("{} {:<5} [{}] [{}] {}\n", timestamp(), r.level(), self.tag, thread.name().unwrap_or("-"), r.args());
         if self.stderr {
             let _ = std::io::stderr().write_all(line.as_bytes());
         }

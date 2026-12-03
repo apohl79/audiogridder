@@ -16,7 +16,10 @@ use crate::{Error, ErrorKind, MAX_MESSAGE_SIZE, Result, Stream};
 pub enum Message {
     Quit,
     /// Generic answer to a request: return code (0 = ok) and text.
-    Result { rc: i32, msg: String },
+    Result {
+        rc: i32,
+        msg: String,
+    },
     /// Request (empty) or answer (filled) of the plugin list.
     PluginList(PluginList),
     AddPlugin(AddPlugin),
@@ -188,8 +191,13 @@ impl Message {
             PluginList(v) => mp(v)?,
             AddPlugin(v) => mp(v)?,
             AddPluginResult(v) => mp(v)?,
-            DelPlugin(n) | HidePlugin(n) | GetScreenBounds(n) | GetPluginSettings(n) | BypassPlugin(n)
-            | UnbypassPlugin(n) | GetAllParameterValues(n) => num(*n),
+            DelPlugin(n)
+            | HidePlugin(n)
+            | GetScreenBounds(n)
+            | GetPluginSettings(n)
+            | BypassPlugin(n)
+            | UnbypassPlugin(n)
+            | GetAllParameterValues(n) => num(*n),
             PluginStatus(v) => mp(v)?,
             SetMonoChannels(v) => mp(v)?,
             EditPlugin(v) => mp(v)?,
@@ -257,10 +265,7 @@ impl Message {
     pub fn encode(&self) -> Result<Vec<u8>> {
         let payload = self.encode_payload()?;
         if payload.len() > MAX_MESSAGE_SIZE {
-            return Err(Error::new(
-                ErrorKind::Size,
-                format!("max size of {MAX_MESSAGE_SIZE} bytes exceeded ({} bytes)", payload.len()),
-            ));
+            return Err(Error::new(ErrorKind::Size, format!("max size of {MAX_MESSAGE_SIZE} bytes exceeded ({} bytes)", payload.len())));
         }
         let mut w = Writer::with_capacity(8 + payload.len());
         w.i32(self.type_id()).i32(payload.len() as i32).bytes(&payload);
@@ -269,8 +274,7 @@ impl Message {
 
     pub fn send(&self, s: &mut Stream) -> Result<()> {
         let frame = self.encode()?;
-        s.write_all_timeout(&frame, Duration::from_secs(5))
-            .map_err(|e| e.context(&format!("send {}", self.name())))
+        s.write_all_timeout(&frame, Duration::from_secs(5)).map_err(|e| e.context(&format!("send {}", self.name())))
     }
 
     /// Waits up to `timeout` for the next message. Returns a timeout error if
@@ -281,8 +285,7 @@ impl Message {
             return Err(Error::timeout("no message"));
         }
         let mut hdr = [0u8; 8];
-        s.read_exact_timeout(&mut hdr, Some(Duration::from_secs(2)))
-            .map_err(|e| e.context("message header"))?;
+        s.read_exact_timeout(&mut hdr, Some(Duration::from_secs(2))).map_err(|e| e.context("message header"))?;
         let mut r = Reader::new(&hdr);
         let type_id = r.i32()?;
         let size = r.i32()?;
@@ -290,8 +293,7 @@ impl Message {
             return Err(Error::new(ErrorKind::Size, format!("invalid message size {size}")));
         }
         let mut payload = vec![0u8; size as usize];
-        s.read_exact_timeout(&mut payload, Some(Duration::from_secs(5)))
-            .map_err(|e| e.context("message body"))?;
+        s.read_exact_timeout(&mut payload, Some(Duration::from_secs(5))).map_err(|e| e.context("message body"))?;
         Self::decode(type_id, &payload)
     }
 

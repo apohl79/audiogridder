@@ -44,19 +44,12 @@ impl PluginCache {
 
     pub fn plugins(&self) -> Vec<PluginDescription> {
         let mut seen = HashSet::new();
-        self.bundles
-            .values()
-            .flat_map(|b| b.plugins.iter().cloned())
-            .filter(|p| seen.insert(p.id.clone()))
-            .collect()
+        self.bundles.values().flat_map(|b| b.plugins.iter().cloned()).filter(|p| seen.insert(p.id.clone())).collect()
     }
 
     /// plugin id → bundle
     pub fn paths(&self) -> HashMap<String, PathBuf> {
-        self.bundles
-            .iter()
-            .flat_map(|(path, b)| b.plugins.iter().map(move |p| (p.id.clone(), path.clone())))
-            .collect()
+        self.bundles.iter().flat_map(|(path, b)| b.plugins.iter().map(move |p| (p.id.clone(), path.clone()))).collect()
     }
 }
 

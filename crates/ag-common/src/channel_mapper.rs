@@ -87,12 +87,12 @@ impl ChannelMapper {
         let n = src.num_samples().min(dst.num_samples());
         for ch in 0..src.num_channels() {
             let target = if reverse { self.mapped_reverse(ch) } else { self.mapped(ch) };
-            if let Some(t) = target {
-                if t < dst.num_channels() {
-                    dst.copy_from(t, 0, src, ch, 0, n);
-                    if t < mapped.len() {
-                        mapped[t] = true;
-                    }
+            if let Some(t) = target
+                && t < dst.num_channels()
+            {
+                dst.copy_from(t, 0, src, ch, 0, n);
+                if t < mapped.len() {
+                    mapped[t] = true;
                 }
             }
         }

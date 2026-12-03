@@ -88,10 +88,7 @@ impl<'a> Reader<'a> {
 
     pub fn take(&mut self, n: usize) -> Result<&'a [u8]> {
         if self.remaining() < n {
-            return Err(Error::data(format!(
-                "unexpected end of data: need {n} bytes, {} left",
-                self.remaining()
-            )));
+            return Err(Error::data(format!("unexpected end of data: need {n} bytes, {} left", self.remaining())));
         }
         let s = &self.buf[self.pos..self.pos + n];
         self.pos += n;

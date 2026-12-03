@@ -76,13 +76,7 @@ fn rand_id() -> u64 {
 
 impl ClientConfig {
     pub fn handshake(&self) -> HandshakeRequest {
-        let mut r = HandshakeRequest::new(
-            self.channels_in,
-            self.channels_out,
-            self.channels_sc,
-            self.sample_rate,
-            self.samples_per_block,
-        );
+        let mut r = HandshakeRequest::new(self.channels_in, self.channels_out, self.channels_sc, self.sample_rate, self.samples_per_block);
         r.double_precision = self.double_precision;
         r.client_id = self.client_id;
         r.active_channels = self.active_channels;
@@ -269,15 +263,15 @@ impl Client {
         let mut g = self.cmd.lock();
         let s = g.as_mut().ok_or(ClientError::NotConnected)?;
         let r = f(s);
-        if let Err(ClientError::Protocol(e)) = &r {
-            if !e.is_timeout() {
-                log::warn!("command connection failed: {e}");
-                if let Some(s) = g.take() {
-                    s.shutdown();
-                }
-                if self.connected.swap(false, Ordering::SeqCst) {
-                    let _ = self.events_tx.send(Event::Disconnected);
-                }
+        if let Err(ClientError::Protocol(e)) = &r
+            && !e.is_timeout()
+        {
+            log::warn!("command connection failed: {e}");
+            if let Some(s) = g.take() {
+                s.shutdown();
+            }
+            if self.connected.swap(false, Ordering::SeqCst) {
+                let _ = self.events_tx.send(Event::Disconnected);
             }
         }
         r
@@ -317,20 +311,13 @@ impl Client {
     }
 
     pub fn add_plugin(&self, id: &str, settings: &str, layout: &str, mono_channels: u64) -> Result<LoadedPlugin> {
-        let req = Message::AddPlugin(AddPlugin {
-            id: id.into(),
-            settings: settings.into(),
-            layout: layout.into(),
-            mono_channels,
-        });
+        let req = Message::AddPlugin(AddPlugin { id: id.into(), settings: settings.into(), layout: layout.into(), mono_channels });
         // loading can take a while (big sample libraries)
         let t = self.cfg.timeout.max(Duration::from_millis(ag_common::defaults::DEFAULT_LOAD_PLUGIN_TIMEOUT_MS));
         let ct = self.cfg.timeout;
         self.with_cmd(|s| {
             req.send(s)?;
-            let Message::AddPluginResult(result) = Message::read_expect(s, t, ty::ADD_PLUGIN_RESULT)? else {
-                unreachable!()
-            };
+            let Message::AddPluginResult(result) = Message::read_expect(s, t, ty::ADD_PLUGIN_RESULT)? else { unreachable!() };
             if !result.success {
                 return Err(ClientError::Server(result.err));
             }
@@ -382,12 +369,7 @@ impl Client {
 
     /// Sets a normalized parameter value (no reply, suited for automation).
     pub fn set_parameter(&self, idx: usize, channel: usize, param: usize, value: f32) -> Result<()> {
-        self.send_only(Message::ParameterValue(ParameterValue {
-            idx: idx as i32,
-            param_idx: param as i32,
-            value,
-            channel: channel as i32,
-        }))
+        self.send_only(Message::ParameterValue(ParameterValue { idx: idx as i32, param_idx: param as i32, value, channel: channel as i32 }))
     }
 
     pub fn get_parameter(&self, idx: usize, channel: usize, param: usize) -> Result<f32> {

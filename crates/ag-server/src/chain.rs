@@ -118,9 +118,7 @@ impl ProcessorChain {
         let mono = if mono_channels == 0 { u64::MAX } else { mono_channels };
         let mut proc = Processor::new(desc, layout, instances, mono);
         if !settings_b64.is_empty() {
-            let data = base64::engine::general_purpose::STANDARD
-                .decode(settings_b64)
-                .map_err(|e| format!("invalid settings: {e}"))?;
+            let data = base64::engine::general_purpose::STANDARD.decode(settings_b64).map_err(|e| format!("invalid settings: {e}"))?;
             if let Err(e) = proc.set_state(&data) {
                 log::warn!("failed to restore state of {id}: {e}");
             }
@@ -200,13 +198,7 @@ impl ProcessorChain {
     }
 
     pub fn tail_seconds(&self) -> f64 {
-        self.processors
-            .lock()
-            .iter()
-            .rev()
-            .find(|p| !p.is_bypassed())
-            .map(|p| p.tail_seconds())
-            .unwrap_or(0.0)
+        self.processors.lock().iter().rev().find(|p| !p.is_bypassed()).map(|p| p.tail_seconds()).unwrap_or(0.0)
     }
 
     pub fn sidechain_disabled(&self) -> bool {
