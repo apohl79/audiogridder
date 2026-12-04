@@ -119,7 +119,13 @@ fn buffered_streaming_latency_is_exact() {
 
     // impulse in sample 10 of the first block
     let mut out = Vec::new();
+    let start = std::time::Instant::now();
+    let block_dur = Duration::from_secs_f64(64.0 / 48000.0);
     for i in 0..20 {
+        // real time pace, like a sound card
+        if let Some(d) = (start + block_dur * i).checked_duration_since(std::time::Instant::now()) {
+            std::thread::sleep(d);
+        }
         let mut b = block(64, 2, 0.0);
         if i == 0 {
             b.channel_mut(0)[10] = 1.0;
