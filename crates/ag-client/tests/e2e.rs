@@ -92,6 +92,8 @@ fn chain_control_and_sync_streaming() {
     assert_eq!(st.latency_samples(), 0);
 
     client.set_parameter(0, 0, 0, 0.0).unwrap(); // -60 dB
+    // set_parameter does not wait for an answer: a request orders it
+    assert_eq!(client.get_parameter(0, 0, 0).unwrap(), 0.0);
     let mut buf = block(64, 2, 1.0);
     st.process(&mut buf, &mut Vec::new(), &PositionInfo::default());
     assert!(buf.channel(1)[3] < 0.002);
@@ -115,6 +117,7 @@ fn buffered_streaming_latency_is_exact() {
     client.connect().unwrap();
     client.add_plugin("builtin:delay", "", "", 0).unwrap();
     client.set_parameter(0, 0, 0, 100.0 / 4096.0).unwrap(); // 100 samples
+    client.get_parameter(0, 0, 0).unwrap(); // wait until applied
     let mut st = client.streamer::<f32>(2).unwrap();
 
     // impulse in sample 10 of the first block
