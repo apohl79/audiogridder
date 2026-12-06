@@ -10,6 +10,14 @@ members = [
     "crates/ag-test-clap",
     "xtask",
 ]
+default-members = [
+    "crates/ag-protocol",
+    "crates/ag-common",
+    "crates/ag-server",
+    "crates/ag-client",
+    "crates/ag-plugin",
+    "crates/ag-monitor",
+]
 
 [workspace.package]
 version = "2.0.0-alpha.1"
@@ -30,7 +38,6 @@ anyhow = "1"
 log = { version = "0.4", features = ["std"] }
 parking_lot = "0.12"
 crossbeam-channel = "0.5"
-rtrb = "0.4"
 uuid = { version = "1", features = ["v4", "serde"] }
 base64 = "0.22"
 dirs = "6"
