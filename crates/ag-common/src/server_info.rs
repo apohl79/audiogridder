@@ -36,6 +36,12 @@ impl ServerInfo {
             Some((h, i)) if !h.contains(':') || h.starts_with('[') => (h, i.parse().ok()?),
             _ => (rest, 0),
         };
+        // a port number is accepted in place of the id
+        let max_id = (u16::MAX - SERVER_PORT) as i32;
+        let id = if (SERVER_PORT as i32..=u16::MAX as i32).contains(&id) { id - SERVER_PORT as i32 } else { id };
+        if !(0..=max_id).contains(&id) {
+            return None;
+        }
         let host = host.trim_start_matches('[').trim_end_matches(']');
         if host.is_empty() {
             return None;
@@ -68,6 +74,10 @@ mod tests {
 
     #[test]
     fn parse_variants() {
+        let p = ServerInfo::parse(&format!("127.0.0.1:{}", SERVER_PORT + 7)).unwrap();
+        assert_eq!((p.id, p.port()), (7, SERVER_PORT + 7));
+        assert!(ServerInfo::parse("127.0.0.1:-1").is_none());
+        assert!(ServerInfo::parse("127.0.0.1:20000").is_none());
         let s = ServerInfo::parse("studio.local").unwrap();
         assert_eq!((s.host.as_str(), s.id), ("studio.local", 0));
         let s = ServerInfo::parse("192.168.1.10:2").unwrap();
