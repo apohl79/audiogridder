@@ -1,0 +1,25 @@
+[package]
+name = "ag-plugin"
+description = "AudioGridder DAW plugin (VST3/CLAP): offloads plugin chains to an AudioGridder server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[dependencies]
+ag-protocol.workspace = true
+ag-common.workspace = true
+ag-client.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+log.workspace = true
+parking_lot.workspace = true
+crossbeam-channel.workspace = true
+nih_plug = { git = "https://github.com/robbert-vdh/nih-plug.git", rev = "de421011f41a6d10fc8c7a6084e4f4dee0143683" }
+nih_plug_egui = { git = "https://github.com/robbert-vdh/nih-plug.git", rev = "de421011f41a6d10fc8c7a6084e4f4dee0143683" }
+
+[dev-dependencies]
+ag-server.workspace = true

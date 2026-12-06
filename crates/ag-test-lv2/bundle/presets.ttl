@@ -1,0 +1,6 @@
+@prefix lv2:  <http://lv2plug.in/ns/lv2core#> .
+@prefix pset: <http://lv2plug.in/ns/ext/presets#> .
+
+<urn:audiogridder:test-gain#half>
+    lv2:port [ lv2:symbol "gain" ; pset:value 0.5 ] ,
+             [ lv2:symbol "mode" ; pset:value 0.0 ] .

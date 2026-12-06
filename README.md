@@ -1,82 +1,99 @@
-# AudioGridder
+# AudioGridder (Rust)
 
-AudioGridder is a network bridge for audio and MIDI that allows for offloading
-the DSP processing of audio plugins to remote computers running macOS or
-Windows. This can come in handy when mixing complex projects or running CPU
-intensive instruments for instance.  AudioGridder comes with a plugin and a
-server and supports VST2, VST3 and AudioUnit plugin formats. Plugins can be
-hosted and accessed across the network: simply run the AudioGridder server on a
-remote machine and connect your DAW using the AudioGridder plugin. This allows
-you to add remote insert chains or instruments into your DAW's signal paths. The
-DSP code of the loaded remote plugins will be executed on the remote machine and
-the remote plugin UI's will be streamed over the wire. With AudioGridder you get
-an experience very close to hosting the plugins directly in your DAW but not
-using your local CPU.
+AudioGridder is a network bridge for audio and MIDI that offloads the DSP
+processing of audio plugins to remote computers. Run the AudioGridder server
+on a machine with spare CPU, insert the AudioGridder plugin in your DAW, and
+build remote effect chains or instruments: the remote plugins run on the
+server, audio and MIDI travel over the network, and the latency is reported to
+the DAW so it can be compensated.
 
-For more information and intstallation instructions, please visit
-[https://audiogridder.com](https://audiogridder.com).
+This branch is a rewrite of [AudioGridder](https://github.com/apohl79/audiogridder)
+(C++/JUCE, by Andreas Pohl) in 100% Rust. It is **alpha** software.
 
-<p align="left">
-<img src="https://audiogridder.com/wp-content/uploads/2021/03/diagram-gray.png" width="500" />
-</p>
+## Workspace
 
-# Help / Bugs / Ideas
+| crate | what it is |
+|---|---|
+| `ag-protocol` | wire protocol: handshake, framed command messages, audio/MIDI blocks, TCP and Unix sockets |
+| `ag-common` | channel sets and mapping, config files, logging, metrics, mDNS discovery |
+| `ag-server` | `audiogridder-server`: plugin host (CLAP, VST3, LV2 and builtin plugins), scanning, per client workers, sandboxing |
+| `ag-client` | client library: connection, remote chain control, synchronous or buffered audio streaming |
+| `ag-plugin` | the DAW plugin, VST3 and CLAP, effect and instrument (nih-plug + egui) |
+| `ag-monitor` | `audiogridder-monitor`: server browser, plugin lists, streaming benchmark |
+| `ag-test-clap` | small CLAP plugin used by the tests |
+| `ag-test-vst3` | small VST3 plugin (separate processor and controller) used by the tests |
+| `ag-test-lv2` | small LV2 plugin (worker, state, MIDI atoms) used by the tests |
 
-Please report bugs, discuss ideas or ask questions in the
-[discussions](https://github.com/apohl79/audiogridder/discussions) area!
-Issues will only be created as a result of a discussion going forward.
+## Building
 
-:point_right: **Note: Please do NOT create issues. Please create discussion threads.**
+Requires a recent stable Rust (edition 2024). On Linux the plugin GUI needs the
+X11/GL development packages (see `.github/workflows/ci.yml`).
 
-:exclamation: You have to follow [the bug reporting guide](https://audiogridder.com/bug-reports/) when reporting bugs!
-
-# Installation
-
-Please find the latest installers in the 
-[download](https://audiogridder.com/download/) section.
-
-## macOS Homebrew
-
-On macOS you can install AudioGridder via homebrew:
-
-```
-brew install audiogridder-plugin
-```
-```
-brew install audiogridder-server
+```sh
+cargo build --release                         # server, monitor, libraries
+cargo test --workspace
+cargo xtask bundle ag-plugin --release        # target/bundled/AudioGridder.{vst3,clap}
 ```
 
-# Features
+## Server
 
-- VST2 / VST3 / AAX / AudioUnit (macOS only)
-- Effect & Instrument plugins
-- Latency compensation
-- 32/64 bit float processing
-- Audio over network
-- Midi over network
-- Unlimited remote effect plugin chains
-- Streaming of plugin UIs
-- Local control of remote plugin UI's
-- Generic Plugin Parameter Editor
-- Automation
+```sh
+audiogridder-server                           # id 0, scans the default CLAP, VST3 and LV2 folders
+audiogridder-server --id 1 --name studio-pc --clap-folder ~/my-clap --vst3-folder ~/my-vst3 --lv2-folder ~/my-lv2
+audiogridder-server --no-vst3 --no-lv2        # CLAP and builtin plugins only
+audiogridder-server --sandbox chain           # one process per client
+audiogridder-server list                      # print the known plugins
+audiogridder-server scan /path/plugin.clap    # what the scanner child process does (.clap, .vst3 or .lv2)
+```
 
-# Compatibility
+The server listens on TCP port `55056 + id` and announces itself on the local
+network (`_audiogridder._tcp`). Clients on the same machine use Unix domain
+sockets. Plugins are scanned in a child process, so a crashing plugin is added to
+a blocklist instead of taking the server down. The configuration lives in
+`~/.audiogridder/` (override with `AG_CONFIG_DIR`).
 
-- Server: macOS 10.7+, Windows 7+
-- Plugin: macOS 10.7+, Windows 7+, Linux
-- AudioGridder is 64bit only
-- The server supports AudioUnit (macOS only) and VST2/VST3 plugins
-- The plugin is available as VST2/VST3, AAX and AudioUnit (macOS only)
+## Plugin
 
-# Donations
+Copy `AudioGridder.vst3` or `AudioGridder.clap` to your plugin folder. Two
+plugins are exported: **AudioGridder** (effect, with an optional sidechain
+input) and **AudioGridder Instrument**. In the plugin window, pick a server
+(found automatically on the network, or typed as `host[:id]`), then add remote
+plugins to the chain. Parameters can be edited in the generic editor and bound to
+32 automation slots that the DAW can automate. The chain and the plugin states
+are saved with the project and restored when the server comes back.
 
-AudioGridder is free. If you use it, please consider supporting the project:
+`Buffers` sets how many blocks are buffered: `0` is synchronous (no added
+latency, the network round trip must fit into one block), higher values trade
+latency for robustness on slow networks.
 
-[![paypal](https://www.paypalobjects.com/en_US/i/btn/btn_donateCC_LG.gif)](https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=MF9TGYY8P8GG4)
-[![donorbox](https://d1iczxrky3cnb2.cloudfront.net/button-small-blue.png)](https://donorbox.org/audiogridder?default_interval=o)
+## Monitor
 
-# Contributing
+```sh
+audiogridder-monitor servers --watch
+audiogridder-monitor plugins studio-pc
+audiogridder-monitor bench 192.168.1.20:1 --block 128 --buffers 1
+audiogridder-monitor edit studio-pc vst3:<id>  # load a plugin and open its editor on the server
+```
 
-Pull requests are welcome! Please follow the
-[development guide](https://github.com/apohl79/audiogridder/blob/master/DEVELOP.md)
-if you'd like to contribute to the project and to get started.
+## Differences with the C++ version
+
+- Protocol version 14, not compatible with the C++ plugin and server (v13).
+- The server hosts CLAP, VST3 and LV2 plugins and a few builtin plugins. VST2
+  and AU hosting are not implemented. VST3 hosting works on Linux; the
+  Windows code path is written but untested, and macOS is not supported yet.
+  VST3 plugins are processed in 32 bit (64 bit chains are converted).
+- VST3 editors open in an X11 window on the server (Linux, XWayland works).
+- LV2 bundles are read with a built in Turtle parser (no lilv). Supported:
+  audio, control, CV and atom (MIDI) ports, URID map, options, worker, log,
+  state (saved as JSON) and presets (shown as programs). LV2 plugin UIs are
+  not supported, use the generic editor. `LV2_PATH` overrides the default
+  folders.
+- Remote plugin UIs are not streamed: a plugin editor opens on the server
+  machine, and the DAW plugin offers a generic parameter editor instead.
+- The plugin is VST3/CLAP only (no AU/AAX/VST2) and the system tray app is
+  replaced by the `audiogridder-monitor` command line tool.
+- Tested on Linux. macOS and Windows are not tested yet.
+
+## License
+
+MIT, see [COPYING](COPYING). The original AudioGridder is © Andreas Pohl.

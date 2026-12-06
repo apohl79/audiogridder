@@ -1,0 +1,13 @@
+[package]
+name = "ag-test-vst3"
+description = "Minimal VST3 plugin (separate processor and controller) used by the AudioGridder tests"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+vst3.workspace = true

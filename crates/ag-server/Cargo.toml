@@ -1,0 +1,37 @@
+[package]
+name = "ag-server"
+description = "AudioGridder server: hosts plugins and processes audio for remote clients"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "audiogridder-server"
+path = "src/main.rs"
+
+[dependencies]
+ag-protocol.workspace = true
+ag-common.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+log.workspace = true
+parking_lot.workspace = true
+crossbeam-channel.workspace = true
+base64.workspace = true
+uuid.workspace = true
+anyhow.workspace = true
+clap.workspace = true
+ctrlc.workspace = true
+clap-sys.workspace = true
+vst3.workspace = true
+oxttl.workspace = true
+oxrdf.workspace = true
+libloading.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+x11rb.workspace = true
+libc.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

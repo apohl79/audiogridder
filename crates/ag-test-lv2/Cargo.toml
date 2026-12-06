@@ -1,0 +1,10 @@
+[package]
+name = "ag-test-lv2"
+description = "Minimal LV2 plugin used by the AudioGridder tests"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]

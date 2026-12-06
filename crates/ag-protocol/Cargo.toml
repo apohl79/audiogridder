@@ -1,0 +1,13 @@
+[package]
+name = "ag-protocol"
+description = "AudioGridder wire protocol: handshake, command messages and audio streaming"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde.workspace = true
+rmp-serde.workspace = true
+thiserror.workspace = true
+log.workspace = true
