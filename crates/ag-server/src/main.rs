@@ -48,6 +48,12 @@ struct RunArgs {
     /// Do not host VST3 plugins.
     #[arg(long)]
     no_vst3: bool,
+    /// Additional LV2 folder (can be repeated).
+    #[arg(long = "lv2-folder")]
+    lv2_folders: Vec<PathBuf>,
+    /// Do not host LV2 plugins.
+    #[arg(long)]
+    no_lv2: bool,
     /// Save the given options to the config file.
     #[arg(long)]
     save: bool,
@@ -145,6 +151,12 @@ fn run(args: RunArgs) -> anyhow::Result<()> {
     cfg.vst3_folders.dedup();
     if args.no_vst3 {
         cfg.enable_vst3 = false;
+    }
+    cfg.lv2_folders.extend(args.lv2_folders.iter().cloned());
+    cfg.lv2_folders.sort();
+    cfg.lv2_folders.dedup();
+    if args.no_lv2 {
+        cfg.enable_lv2 = false;
     }
     if args.save {
         cfg.save().context("saving config")?;

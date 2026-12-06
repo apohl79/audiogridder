@@ -25,6 +25,8 @@ clap.workspace = true
 ctrlc.workspace = true
 clap-sys.workspace = true
 vst3.workspace = true
+oxttl.workspace = true
+oxrdf.workspace = true
 libloading.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]

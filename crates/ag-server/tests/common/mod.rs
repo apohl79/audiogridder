@@ -60,3 +60,29 @@ pub fn test_vst3_bundle() -> PathBuf {
     })
     .clone()
 }
+
+/// Builds ag-test-lv2 and puts it in a bundle with its Turtle files.
+#[allow(dead_code)]
+pub fn test_lv2_bundle() -> PathBuf {
+    static P: OnceLock<PathBuf> = OnceLock::new();
+    P.get_or_init(|| {
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
+        let st = Command::new(cargo).args(["build", "-q", "-p", "ag-test-lv2"]).current_dir(&root).status().expect("run cargo");
+        assert!(st.success(), "building ag-test-lv2 failed");
+        let target = std::env::var("CARGO_TARGET_DIR").map(PathBuf::from).unwrap_or_else(|_| root.join("target"));
+        let lib = format!("{}ag_test_lv2{}", std::env::consts::DLL_PREFIX, std::env::consts::DLL_SUFFIX);
+        let dir = std::env::temp_dir().join(format!("ag-test-lv2-{}", std::process::id()));
+        let bundle = dir.join("ag-test-gain.lv2");
+        std::fs::create_dir_all(&bundle).unwrap();
+        let src_dir = root.join("crates/ag-test-lv2/bundle");
+        for f in ["plugin.ttl", "presets.ttl"] {
+            std::fs::copy(src_dir.join(f), bundle.join(f)).unwrap();
+        }
+        let manifest = std::fs::read_to_string(src_dir.join("manifest.ttl")).unwrap().replace("ag_test_lv2.so", &lib);
+        std::fs::write(bundle.join("manifest.ttl"), manifest).unwrap();
+        std::fs::copy(target.join("debug").join(&lib), bundle.join(&lib)).unwrap();
+        bundle
+    })
+    .clone()
+}

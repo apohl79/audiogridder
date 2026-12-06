@@ -16,7 +16,7 @@ use ag_protocol::types::PluginDescription;
 use serde::{Deserialize, Serialize};
 
 use crate::config::ServerConfig;
-use crate::processor::{clap, vst3};
+use crate::processor::{clap, lv2, vst3};
 
 /// The plugin cache file.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -71,6 +71,15 @@ impl Blocklist {
 }
 
 pub fn mtime(path: &Path) -> u64 {
+    // an LV2 bundle changes when its description changes
+    let manifest = path.join("manifest.ttl");
+    if manifest.is_file() {
+        return mtime_of(path).max(mtime_of(&manifest));
+    }
+    mtime_of(path)
+}
+
+fn mtime_of(path: &Path) -> u64 {
     std::fs::metadata(path)
         .and_then(|m| m.modified())
         .ok()
@@ -154,6 +163,7 @@ pub fn scan_file(path: &Path) -> Result<Vec<PluginDescription>, String> {
     match path.extension().map(|e| e.to_string_lossy().to_lowercase()).as_deref() {
         Some("clap") => clap::scan_file(path),
         Some("vst3") => vst3::scan_file(path),
+        _ if path.join("manifest.ttl").is_file() => lv2::scan_file(path),
         _ => Err(format!("unknown plugin format: {}", path.display())),
     }
 }
@@ -191,6 +201,9 @@ pub fn scan(
     }
     if cfg.enable_vst3 {
         bundles.extend(vst3::find_bundles(&cfg.vst3_search_paths()));
+    }
+    if cfg.enable_lv2 {
+        bundles.extend(lv2::find_bundles(&cfg.lv2_search_paths()));
     }
     let present: HashSet<_> = bundles.iter().cloned().collect();
     cache.bundles.retain(|p, _| present.contains(p));

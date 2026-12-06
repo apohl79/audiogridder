@@ -109,6 +109,7 @@ fn folder_scan_cache_and_blocklist() {
         clap_folders: vec![dir.path().into()],
         clap_no_standard_folders: true,
         vst3_no_standard_folders: true,
+        lv2_no_standard_folders: true,
         ..Default::default()
     };
     let (mut cache, mut block) = (PluginCache::default(), Blocklist::default());

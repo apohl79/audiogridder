@@ -16,12 +16,13 @@ This branch is a rewrite of [AudioGridder](https://github.com/apohl79/audiogridd
 |---|---|
 | `ag-protocol` | wire protocol: handshake, framed command messages, audio/MIDI blocks, TCP and Unix sockets |
 | `ag-common` | channel sets and mapping, config files, logging, metrics, mDNS discovery |
-| `ag-server` | `audiogridder-server`: plugin host (CLAP, VST3 and builtin plugins), scanning, per client workers, sandboxing |
+| `ag-server` | `audiogridder-server`: plugin host (CLAP, VST3, LV2 and builtin plugins), scanning, per client workers, sandboxing |
 | `ag-client` | client library: connection, remote chain control, synchronous or buffered audio streaming |
 | `ag-plugin` | the DAW plugin, VST3 and CLAP, effect and instrument (nih-plug + egui) |
 | `ag-monitor` | `audiogridder-monitor`: server browser, plugin lists, streaming benchmark |
 | `ag-test-clap` | small CLAP plugin used by the tests |
 | `ag-test-vst3` | small VST3 plugin (separate processor and controller) used by the tests |
+| `ag-test-lv2` | small LV2 plugin (worker, state, MIDI atoms) used by the tests |
 
 ## Building
 
@@ -37,12 +38,12 @@ cargo xtask bundle ag-plugin --release        # target/bundled/AudioGridder.{vst
 ## Server
 
 ```sh
-audiogridder-server                           # id 0, scans the default CLAP and VST3 folders
-audiogridder-server --id 1 --name studio-pc --clap-folder ~/my-clap --vst3-folder ~/my-vst3
-audiogridder-server --no-vst3                 # CLAP and builtin plugins only
+audiogridder-server                           # id 0, scans the default CLAP, VST3 and LV2 folders
+audiogridder-server --id 1 --name studio-pc --clap-folder ~/my-clap --vst3-folder ~/my-vst3 --lv2-folder ~/my-lv2
+audiogridder-server --no-vst3 --no-lv2        # CLAP and builtin plugins only
 audiogridder-server --sandbox chain           # one process per client
 audiogridder-server list                      # print the known plugins
-audiogridder-server scan /path/plugin.clap    # what the scanner child process does (.clap or .vst3)
+audiogridder-server scan /path/plugin.clap    # what the scanner child process does (.clap, .vst3 or .lv2)
 ```
 
 The server listens on TCP port `55056 + id` and announces itself on the local
@@ -77,11 +78,16 @@ audiogridder-monitor edit studio-pc vst3:<id>  # load a plugin and open its edit
 ## Differences with the C++ version
 
 - Protocol version 14, not compatible with the C++ plugin and server (v13).
-- The server hosts CLAP and VST3 plugins and a few builtin plugins. VST2, AU
-  and LV2 hosting are not implemented. VST3 hosting works on Linux; the
+- The server hosts CLAP, VST3 and LV2 plugins and a few builtin plugins. VST2
+  and AU hosting are not implemented. VST3 hosting works on Linux; the
   Windows code path is written but untested, and macOS is not supported yet.
   VST3 plugins are processed in 32 bit (64 bit chains are converted).
 - VST3 editors open in an X11 window on the server (Linux, XWayland works).
+- LV2 bundles are read with a built in Turtle parser (no lilv). Supported:
+  audio, control, CV and atom (MIDI) ports, URID map, options, worker, log,
+  state (saved as JSON) and presets (shown as programs). LV2 plugin UIs are
+  not supported, use the generic editor. `LV2_PATH` overrides the default
+  folders.
 - Remote plugin UIs are not streamed: a plugin editor opens on the server
   machine, and the DAW plugin offers a generic parameter editor instead.
 - The plugin is VST3/CLAP only (no AU/AAX/VST2) and the system tray app is

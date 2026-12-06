@@ -26,6 +26,7 @@ fn start(id: i32, sandbox: SandboxMode, worker_port: u16) -> (Arc<ServerContext>
     });
     let bundle = common::test_clap_bundle();
     let vst3 = common::test_vst3_bundle();
+    let lv2 = common::test_lv2_bundle();
     let cfg = ServerConfig {
         id,
         name: "e2e".into(),
@@ -38,13 +39,15 @@ fn start(id: i32, sandbox: SandboxMode, worker_port: u16) -> (Arc<ServerContext>
         clap_no_standard_folders: true,
         vst3_folders: vec![vst3.parent().unwrap().into()],
         vst3_no_standard_folders: true,
+        lv2_folders: vec![lv2.parent().unwrap().into()],
+        lv2_no_standard_folders: true,
         ..Default::default()
     };
     cfg.save().unwrap();
     let exe = std::path::PathBuf::from(env!("CARGO_BIN_EXE_audiogridder-server"));
     let ctx = ServerContext::new(cfg, Scanner::Process(exe.clone()), Some(exe), true);
     let report = ctx.load_plugins(true, true);
-    let expected = if cfg!(target_os = "macos") { 1 } else { 2 };
+    let expected = if cfg!(target_os = "macos") { 2 } else { 3 };
     assert_eq!(report.scanned, expected, "scan via child process: {:?}", report.failed);
     let server = Server::bind(ctx.clone()).unwrap();
     let h = std::thread::spawn(move || server.run());
@@ -175,6 +178,24 @@ fn exercise(port: u16) {
     } else {
         assert!(cfg!(target_os = "macos"), "VST3 test plugin not scanned");
     }
+
+    // LV2: append the LV2 gain at 0.5x (16 samples of latency)
+    let lv2 = c.plugins.iter().find(|p| p.format == "LV2").map(|p| p.id.clone()).expect("LV2 test plugin not scanned");
+    let (before, gain_before) = if cfg!(target_os = "macos") { (32, 0.5) } else { (64, 0.25) };
+    let (r, params) = add(&mut c, &lv2);
+    assert_eq!(r.latency, before + 16);
+    assert_eq!(params.channels[0][0].name, "Gain");
+    let idx = if cfg!(target_os = "macos") { 1 } else { 2 };
+    Message::ParameterValue(ParameterValue { idx, param_idx: 0, value: 0.25, channel: 0 }).send(&mut c.cmd_in).unwrap();
+    let Message::ParameterValue(v) = c.req(Message::GetParameterValue(GetParameterValue { idx, param_idx: 0, channel: 0 })) else {
+        panic!()
+    };
+    assert!((v.value - 0.25).abs() < 1e-6);
+    let (out, res) = process(&mut c, 0.25);
+    assert_eq!(res.latency_samples, before + 16);
+    assert!((out.channel(0)[0] - gain_before * 0.5).abs() < 1e-3, "lv2 0.5x, got {}", out.channel(0)[0]);
+    let Message::PluginSettings(s) = c.req(Message::GetPluginSettings(idx)) else { panic!() };
+    c.ok(Message::SetPluginSettings(s));
 
     let Message::CpuLoad(_) = c.req(Message::CpuLoad(Default::default())) else { panic!() };
     Message::Quit.send(&mut c.cmd_in).unwrap();

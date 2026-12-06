@@ -2,6 +2,7 @@
 
 pub mod builtin;
 pub mod clap;
+pub mod lv2;
 pub mod vst3;
 
 use ag_protocol::audio::{AudioBuffer, MidiEvent, PositionInfo};
