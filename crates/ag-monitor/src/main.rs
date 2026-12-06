@@ -37,6 +37,16 @@ enum Cmd {
         #[arg(short, long)]
         instruments: bool,
     },
+    /// Loads a plugin on a server and opens its editor there, until the
+    /// editor is closed or Ctrl-C.
+    Edit {
+        server: String,
+        /// Plugin id (see `plugins`).
+        plugin: String,
+        /// Load the plugin in an instrument chain.
+        #[arg(short, long)]
+        instrument: bool,
+    },
     /// Streams audio through a server and reports round trip times.
     Bench {
         server: String,
@@ -64,6 +74,7 @@ fn main() {
     let res = match cli.cmd {
         Cmd::Servers { watch, timeout } => servers(watch, timeout),
         Cmd::Plugins { server, instruments } => plugins(&server, instruments),
+        Cmd::Edit { server, plugin, instrument } => edit(&server, &plugin, instrument),
         Cmd::Bench { server, sample_rate, block, channels, buffers, seconds, plugin } => {
             bench(&server, sample_rate, block, channels, buffers, seconds, &plugin)
         }
@@ -146,6 +157,33 @@ fn plugins(server: &str, instruments: bool) -> Result<()> {
         println!("{:<40} {:<24} {:<6} {}", p.name, p.vendor, p.format, p.id);
     }
     println!("{} plugins", list.len());
+    client.close();
+    Ok(())
+}
+
+fn edit(server: &str, plugin: &str, instrument: bool) -> Result<()> {
+    let cfg = if instrument { ClientConfig { channels_in: 0, channels_out: 2, ..Default::default() } } else { ClientConfig::default() };
+    let client = connect(server, cfg)?;
+    let p = client.add_plugin(plugin, "", "", 0).map_err(|e| format!("loading {plugin}: {e}"))?;
+    if !p.result.has_editor {
+        return Err(format!("{} has no editor", p.result.name));
+    }
+    client.edit_plugin(0, 0).map_err(|e| e.to_string())?;
+    println!("editor of {} open on {}, close it or press Ctrl-C", p.result.name, server);
+    let stop = Arc::new(AtomicBool::new(false));
+    let s = stop.clone();
+    let _ = ctrlc::set_handler(move || s.store(true, Ordering::SeqCst));
+    while !stop.load(Ordering::SeqCst) {
+        match client.events().recv_timeout(Duration::from_millis(100)) {
+            Ok(ag_client::Event::EditorClosed(_)) => {
+                println!("editor closed");
+                break;
+            }
+            Ok(ag_client::Event::Disconnected) => return Err("server disconnected".into()),
+            _ => {}
+        }
+    }
+    let _ = client.hide_plugin();
     client.close();
     Ok(())
 }
