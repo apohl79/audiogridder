@@ -24,7 +24,12 @@ anyhow.workspace = true
 clap.workspace = true
 ctrlc.workspace = true
 clap-sys.workspace = true
+vst3.workspace = true
 libloading.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+x11rb.workspace = true
+libc.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true

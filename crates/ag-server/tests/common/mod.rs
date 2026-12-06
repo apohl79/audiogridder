@@ -31,3 +31,32 @@ pub fn test_clap_bundle() -> PathBuf {
     })
     .clone()
 }
+
+/// Builds the test VST3 plugin and returns the path of a `.vst3` bundle made
+/// from it (`<name>.vst3/Contents/<arch>-<os>/<name>.<ext>`).
+pub fn test_vst3_bundle() -> PathBuf {
+    static P: OnceLock<PathBuf> = OnceLock::new();
+    P.get_or_init(|| {
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
+        let st = Command::new(cargo).args(["build", "-q", "-p", "ag-test-vst3"]).current_dir(&root).status().expect("run cargo");
+        assert!(st.success(), "building ag-test-vst3 failed");
+        let target = std::env::var("CARGO_TARGET_DIR").map(PathBuf::from).unwrap_or_else(|_| root.join("target"));
+        let (lib, sub, ext) = if cfg!(windows) {
+            ("ag_test_vst3.dll", "x86_64-win", "vst3")
+        } else if cfg!(target_os = "macos") {
+            ("libag_test_vst3.dylib", "MacOS", "")
+        } else {
+            ("libag_test_vst3.so", &*Box::leak(format!("{}-linux", std::env::consts::ARCH).into_boxed_str()), "so")
+        };
+        let src = target.join("debug").join(lib);
+        let dir = std::env::temp_dir().join(format!("ag-test-vst3-{}", std::process::id()));
+        let bundle = dir.join("AG Test Gain.vst3");
+        let bin_dir = bundle.join("Contents").join(sub);
+        std::fs::create_dir_all(&bin_dir).unwrap();
+        let name = if ext.is_empty() { "AG Test Gain".to_string() } else { format!("AG Test Gain.{ext}") };
+        std::fs::copy(&src, bin_dir.join(name)).unwrap_or_else(|e| panic!("copy {}: {e}", src.display()));
+        bundle
+    })
+    .clone()
+}

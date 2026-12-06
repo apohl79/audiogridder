@@ -42,6 +42,12 @@ struct RunArgs {
     /// Additional CLAP folder (can be repeated).
     #[arg(long = "clap-folder")]
     clap_folders: Vec<PathBuf>,
+    /// Additional VST3 folder (can be repeated).
+    #[arg(long = "vst3-folder")]
+    vst3_folders: Vec<PathBuf>,
+    /// Do not host VST3 plugins.
+    #[arg(long)]
+    no_vst3: bool,
     /// Save the given options to the config file.
     #[arg(long)]
     save: bool,
@@ -134,6 +140,12 @@ fn run(args: RunArgs) -> anyhow::Result<()> {
     cfg.clap_folders.extend(args.clap_folders.iter().cloned());
     cfg.clap_folders.sort();
     cfg.clap_folders.dedup();
+    cfg.vst3_folders.extend(args.vst3_folders.iter().cloned());
+    cfg.vst3_folders.sort();
+    cfg.vst3_folders.dedup();
+    if args.no_vst3 {
+        cfg.enable_vst3 = false;
+    }
     if args.save {
         cfg.save().context("saving config")?;
     }

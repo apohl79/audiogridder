@@ -25,6 +25,7 @@ fn start(id: i32, sandbox: SandboxMode, worker_port: u16) -> (Arc<ServerContext>
         unsafe { std::env::set_var("AG_CONFIG_DIR", &dir) };
     });
     let bundle = common::test_clap_bundle();
+    let vst3 = common::test_vst3_bundle();
     let cfg = ServerConfig {
         id,
         name: "e2e".into(),
@@ -35,13 +36,16 @@ fn start(id: i32, sandbox: SandboxMode, worker_port: u16) -> (Arc<ServerContext>
         worker_port_max: worker_port + 20,
         clap_folders: vec![bundle.parent().unwrap().into()],
         clap_no_standard_folders: true,
+        vst3_folders: vec![vst3.parent().unwrap().into()],
+        vst3_no_standard_folders: true,
         ..Default::default()
     };
     cfg.save().unwrap();
     let exe = std::path::PathBuf::from(env!("CARGO_BIN_EXE_audiogridder-server"));
     let ctx = ServerContext::new(cfg, Scanner::Process(exe.clone()), Some(exe), true);
     let report = ctx.load_plugins(true, true);
-    assert_eq!(report.scanned, 1, "scan via child process: {:?}", report.failed);
+    let expected = if cfg!(target_os = "macos") { 1 } else { 2 };
+    assert_eq!(report.scanned, expected, "scan via child process: {:?}", report.failed);
     let server = Server::bind(ctx.clone()).unwrap();
     let h = std::thread::spawn(move || server.run());
     (ctx, h)
@@ -152,6 +156,25 @@ fn exercise(port: u16) {
     let Message::RecentsList(recents) = c.req(Message::RecentsList(vec![])) else { panic!() };
     assert_eq!(recents.len(), 2);
     assert_eq!(recents[0].id, "builtin:gain");
+
+    // VST3: chain is now [clap gain 2x]; add the VST3 gain at 0.5x
+    if let Some(v) = c.plugins.iter().find(|p| p.format == "VST3").map(|p| p.id.clone()) {
+        let (r, params) = add(&mut c, &v);
+        assert_eq!(r.latency, 64);
+        assert_eq!(params.channels[0][0].name, "Gain");
+        Message::ParameterValue(ParameterValue { idx: 1, param_idx: 0, value: 0.25, channel: 0 }).send(&mut c.cmd_in).unwrap();
+        let Message::ParameterValue(v) = c.req(Message::GetParameterValue(GetParameterValue { idx: 1, param_idx: 0, channel: 0 })) else {
+            panic!()
+        };
+        assert!((v.value - 0.25).abs() < 1e-6);
+        let (out, res) = process(&mut c, 0.25);
+        assert_eq!(res.latency_samples, 64);
+        assert!((out.channel(0)[0] - 0.25).abs() < 1e-3, "clap 2x * vst3 0.5x, got {}", out.channel(0)[0]);
+        let Message::PluginSettings(s) = c.req(Message::GetPluginSettings(1)) else { panic!() };
+        c.ok(Message::SetPluginSettings(s));
+    } else {
+        assert!(cfg!(target_os = "macos"), "VST3 test plugin not scanned");
+    }
 
     let Message::CpuLoad(_) = c.req(Message::CpuLoad(Default::default())) else { panic!() };
     Message::Quit.send(&mut c.cmd_in).unwrap();

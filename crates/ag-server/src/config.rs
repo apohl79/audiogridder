@@ -26,6 +26,9 @@ pub struct ServerConfig {
     pub enable_clap: bool,
     pub clap_folders: Vec<PathBuf>,
     pub clap_no_standard_folders: bool,
+    pub enable_vst3: bool,
+    pub vst3_folders: Vec<PathBuf>,
+    pub vst3_no_standard_folders: bool,
     /// Scan for new plugins on startup.
     pub scan_for_plugins: bool,
     /// Plugin ids or names that are never offered to clients.
@@ -55,6 +58,9 @@ impl Default for ServerConfig {
             enable_clap: true,
             clap_folders: Vec::new(),
             clap_no_standard_folders: false,
+            enable_vst3: true,
+            vst3_folders: Vec::new(),
+            vst3_no_standard_folders: false,
             scan_for_plugins: true,
             exclude: Vec::new(),
             sandbox_mode: SandboxMode::default(),
@@ -98,6 +104,14 @@ impl ServerConfig {
         v
     }
 
+    pub fn vst3_search_paths(&self) -> Vec<PathBuf> {
+        let mut v = self.vst3_folders.clone();
+        if !self.vst3_no_standard_folders {
+            v.extend(crate::processor::vst3::default_search_paths());
+        }
+        v
+    }
+
     pub fn is_excluded(&self, id: &str, name: &str) -> bool {
         self.exclude.iter().any(|e| e == id || e.eq_ignore_ascii_case(name))
     }
@@ -124,5 +138,6 @@ mod tests {
         let partial: ServerConfig = serde_json::from_str(r#"{"name":"x","sandbox_mode":"none"}"#).unwrap();
         assert_eq!(partial.sandbox_mode, SandboxMode::None);
         assert!(partial.enable_clap);
+        assert!(partial.enable_vst3);
     }
 }

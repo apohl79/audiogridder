@@ -16,7 +16,7 @@ use ag_protocol::types::PluginDescription;
 use serde::{Deserialize, Serialize};
 
 use crate::config::ServerConfig;
-use crate::processor::clap;
+use crate::processor::{clap, vst3};
 
 /// The plugin cache file.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -95,7 +95,7 @@ impl Scanner {
 
     fn scan(&self, path: &Path, timeout: Duration) -> Result<Vec<PluginDescription>, String> {
         match self {
-            Scanner::InProcess => clap::scan_file(path),
+            Scanner::InProcess => scan_file(path),
             Scanner::Process(exe) => scan_in_child(exe, path, timeout),
         }
     }
@@ -149,9 +149,18 @@ pub struct ScanOutput {
     pub error: Option<String>,
 }
 
+/// Scans a bundle with the host matching its extension.
+pub fn scan_file(path: &Path) -> Result<Vec<PluginDescription>, String> {
+    match path.extension().map(|e| e.to_string_lossy().to_lowercase()).as_deref() {
+        Some("clap") => clap::scan_file(path),
+        Some("vst3") => vst3::scan_file(path),
+        _ => Err(format!("unknown plugin format: {}", path.display())),
+    }
+}
+
 /// Entry point of the `scan` sub command.
 pub fn run_scan_command(path: &Path) -> i32 {
-    let out = match clap::scan_file(path) {
+    let out = match scan_file(path) {
         Ok(plugins) => ScanOutput { plugins, error: None },
         Err(e) => ScanOutput { plugins: vec![], error: Some(e) },
     };
@@ -176,11 +185,13 @@ pub fn scan(
     progress: &(dyn Fn(&Path) + Sync),
 ) -> ScanReport {
     let mut report = ScanReport::default();
-    if !cfg.enable_clap {
-        cache.bundles.retain(|_, b| b.plugins.iter().all(|p| p.format != clap::FORMAT));
-        return report;
+    let mut bundles = Vec::new();
+    if cfg.enable_clap {
+        bundles.extend(clap::find_bundles(&cfg.clap_search_paths()));
     }
-    let bundles = clap::find_bundles(&cfg.clap_search_paths());
+    if cfg.enable_vst3 {
+        bundles.extend(vst3::find_bundles(&cfg.vst3_search_paths()));
+    }
     let present: HashSet<_> = bundles.iter().cloned().collect();
     cache.bundles.retain(|p, _| present.contains(p));
 
@@ -259,5 +270,6 @@ mod tests {
     fn missing_scanner_binary_fails_cleanly() {
         let r = scan_in_child(Path::new("/nonexistent/scanner"), Path::new("/x.clap"), Duration::from_secs(1));
         assert!(r.is_err());
+        assert!(scan_file(Path::new("/x.unknown")).is_err());
     }
 }

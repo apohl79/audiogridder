@@ -17,6 +17,7 @@ use parking_lot::{Mutex, RwLock};
 
 use crate::config::{SandboxMode, ServerConfig};
 use crate::processor::clap::ClapFactory;
+use crate::processor::vst3::Vst3Factory;
 use crate::recents::Recents;
 use crate::registry::PluginRegistry;
 use crate::scan::{self, Blocklist, PluginCache, ScanReport, Scanner};
@@ -27,6 +28,7 @@ pub struct ServerContext {
     cfg: RwLock<ServerConfig>,
     pub registry: Arc<PluginRegistry>,
     pub clap: Arc<ClapFactory>,
+    pub vst3: Arc<Vst3Factory>,
     pub recents: Mutex<Recents>,
     pub scanner: Scanner,
     /// The executable used for sandboxes (`None` = sandboxing unavailable).
@@ -43,12 +45,14 @@ pub struct ServerContext {
 impl ServerContext {
     pub fn new(cfg: ServerConfig, scanner: Scanner, exe: Option<PathBuf>, persist: bool) -> Arc<Self> {
         let clap = Arc::new(ClapFactory::new());
-        let registry = Arc::new(PluginRegistry::new(vec![Box::new(clap.clone())]));
+        let vst3 = Arc::new(Vst3Factory::new());
+        let registry = Arc::new(PluginRegistry::new(vec![Box::new(clap.clone()), Box::new(vst3.clone())]));
         let recents = if persist { Recents::load(cfg.id) } else { Recents::default() };
         Arc::new(Self {
             cfg: RwLock::new(cfg),
             registry,
             clap,
+            vst3,
             recents: Mutex::new(recents),
             scanner,
             exe,
@@ -93,6 +97,7 @@ impl ServerContext {
             ScanReport::default()
         };
         self.clap.set_paths(cache.paths());
+        self.vst3.set_paths(cache.paths());
         self.registry.set_plugins(cache.plugins());
         log::info!("{} plugins available", self.registry.plugins().len());
         report

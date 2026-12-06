@@ -105,7 +105,12 @@ fn folder_scan_cache_and_blocklist() {
     std::fs::copy(&bundle, dir.path().join("good.clap")).unwrap();
     std::fs::write(dir.path().join("broken.clap"), b"not a shared object").unwrap();
 
-    let cfg = ServerConfig { clap_folders: vec![dir.path().into()], clap_no_standard_folders: true, ..Default::default() };
+    let cfg = ServerConfig {
+        clap_folders: vec![dir.path().into()],
+        clap_no_standard_folders: true,
+        vst3_no_standard_folders: true,
+        ..Default::default()
+    };
     let (mut cache, mut block) = (PluginCache::default(), Blocklist::default());
     let r = scan(&cfg, &mut cache, &mut block, &Scanner::InProcess, &|_| {});
     assert_eq!(r.scanned, 1);
