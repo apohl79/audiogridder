@@ -8,6 +8,7 @@ members = [
     "crates/ag-plugin",
     "crates/ag-monitor",
     "crates/ag-test-clap",
+    "crates/ag-test-vst3",
     "xtask",
 ]
 default-members = [
@@ -44,6 +45,9 @@ dirs = "6"
 mdns-sd = "0.13"
 clap = { version = "4", features = ["derive"] }
 clap-sys = "0.5"
+vst3 = "0.3"
+x11rb = "0.13"
+libc = "0.2"
 libloading = "0.8"
 tempfile = "3"
 ctrlc = "3"
