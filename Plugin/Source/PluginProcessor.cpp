@@ -580,7 +580,16 @@ bool PluginProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const {
 Array<std::pair<short, short>> PluginProcessor::getAUChannelInfo() const {
 #if JucePlugin_IsSynth
     Array<std::pair<short, short>> info;
+#if AG_AU_INST_LEGACY_CHANNEL_INFO
+    // original: 0 inputs, "any number of outputs up to 64"
     info.add({(short)Defaults::PLUGIN_CHANNELS_IN, (short)-Defaults::PLUGIN_CHANNELS_OUT});
+#else
+    // Logic on macOS 15 validates the instrument but does not list it in the
+    // instrument menu with the wildcard config above. Report plain, explicit
+    // configurations instead: stereo first, then mono.
+    info.add({0, 2});
+    info.add({0, 1});
+#endif
     return info;
 #else
     return {};
